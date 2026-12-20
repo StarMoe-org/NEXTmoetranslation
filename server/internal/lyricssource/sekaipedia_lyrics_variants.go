@@ -472,6 +472,28 @@ func validSekaipediaMarginSpanOpening(value string) bool {
 	return err == nil && pixels >= 0 && pixels <= 4096
 }
 
+// validSekaipediaFontSizeSpanOpening accepts <span style="font-size: N%">, the
+// wrapper Sekaipedia puts around quieter background vocals, e.g. the echoed
+// (回る) in Dancer In The Bunny. Only this exact form with 10–400% is accepted.
+func validSekaipediaFontSizeSpanOpening(value string) bool {
+	const prefix = "<span style=\"font-size: "
+	const suffix = "%\">"
+	if !strings.HasPrefix(value, prefix) || !strings.HasSuffix(value, suffix) {
+		return false
+	}
+	number := value[len(prefix) : len(value)-len(suffix)]
+	if len(number) == 0 || len(number) > 3 {
+		return false
+	}
+	for _, current := range number {
+		if current < '0' || current > '9' {
+			return false
+		}
+	}
+	percent, err := strconv.Atoi(number)
+	return err == nil && percent >= 10 && percent <= 400
+}
+
 func parseSekaipediaLyricFormattingTag(value string) (string, bool, int, bool) {
 	lower := strings.ToLower(value)
 	for _, tag := range []string{"big", "small", "s"} {
@@ -492,7 +514,8 @@ func parseSekaipediaLyricFormattingTag(value string) (string, bool, int, bool) {
 		return "", false, 0, false
 	}
 	opening := value[:end+1]
-	if validSekaipediaColorSpanOpening(opening) || validSekaipediaMarginSpanOpening(opening) {
+	if validSekaipediaColorSpanOpening(opening) || validSekaipediaMarginSpanOpening(opening) ||
+		validSekaipediaFontSizeSpanOpening(opening) {
 		return "span", false, len(opening), true
 	}
 	return "", false, 0, false
@@ -514,6 +537,14 @@ func unwrapSekaipediaPlainColumnFormatting(value string) (string, error) {
 			strings.Count(strings.ToLower(value), "<span") == 1 && strings.Count(strings.ToLower(value), "</span>") == 1:
 			openingEnd := strings.IndexByte(value, '>')
 			if openingEnd < 0 || !validSekaipediaMarginSpanOpening(value[:openingEnd+1]) {
+				return "", ErrUnsupportedTable
+			}
+			value = strings.TrimSpace(value[openingEnd+1 : len(value)-len("</span>")])
+			continue
+		case strings.HasPrefix(value, "<span style=\"font-size: ") && strings.HasSuffix(value, "</span>") &&
+			strings.Count(strings.ToLower(value), "<span") == 1 && strings.Count(strings.ToLower(value), "</span>") == 1:
+			openingEnd := strings.IndexByte(value, '>')
+			if openingEnd < 0 || !validSekaipediaFontSizeSpanOpening(value[:openingEnd+1]) {
 				return "", ErrUnsupportedTable
 			}
 			value = strings.TrimSpace(value[openingEnd+1 : len(value)-len("</span>")])

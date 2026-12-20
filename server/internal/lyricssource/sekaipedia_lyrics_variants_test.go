@@ -372,6 +372,7 @@ func TestSekaipediaTaggedColumnAcceptsClosedSingerAndRubyTemplateForms(t *testin
 	for _, source := range []string{
 		"<small>{{Lyric|An|歌う}}</small>",
 		"<span style=\"margin-left: 160px\">{{Lyric|An|歌う}}</span>",
+		"<span style=\"font-size: 90%\">{{Lyric|An|歌う}}</span>",
 		"'''<s><big>{{Lyric|An|歌う}}</big></s>'''",
 		"''{{Lyric|An|歌う}}''",
 		"{{Lyric|An|''歌う''}}",
@@ -1418,6 +1419,46 @@ func TestSekaipediaTaggedColumnIgnoresCitationOnlyInterstitials(t *testing.T) {
 	}
 }
 
+func TestSekaipediaTaggedColumnAcceptsFontSizeSpanAroundBackgroundVocals(t *testing.T) {
+	// Dancer In The Bunny (Sekaipedia rev 364734): the echoed (回る) are set smaller
+	// with a font-size span and <small> between the singers' templates.
+	set := sekaipediaSingerSet{kind: "sekai", ids: []string{"nene", "rui", "kaito"}}
+	source := "{{Lyric|KAITO|綺麗なものほどバグっている\n舞台は今日も歪んでいるから、回る}}" +
+		"　<span style=\"font-size: 90%\">{{Lyric|Nene|(回る)}}</span>　<small>{{Lyric|Rui|(回る)}}</small>"
+	lines, err := parseSekaipediaLyricColumn(source, set)
+	if err != nil || len(lines) != 2 || len(lines[0].segments) != 1 || len(lines[1].segments) != 3 {
+		t.Fatalf("background vocals lines=%+v err=%v", lines, err)
+	}
+	if lines[0].segments[0].text != "綺麗なものほどバグっている" ||
+		!equalStrings(lines[0].segments[0].performerIDs, []string{"kaito"}) {
+		t.Fatalf("first line=%+v", lines[0])
+	}
+	for index, want := range []struct {
+		text      string
+		performer string
+	}{
+		{"舞台は今日も歪んでいるから、回る　", "kaito"},
+		{"(回る)　", "nene"},
+		{"(回る)", "rui"},
+	} {
+		segment := lines[1].segments[index]
+		if segment.text != want.text || !equalStrings(segment.performerIDs, []string{want.performer}) {
+			t.Fatalf("second line segment %d=%+v want=%+v", index, segment, want)
+		}
+	}
+	for _, invalid := range []string{
+		"{{Lyric|KAITO|回る}}　<span style=\"font-size: 900%\">{{Lyric|Nene|(回る)}}</span>",
+		"{{Lyric|KAITO|回る}}　<span style=\"font-size: 90px\">{{Lyric|Nene|(回る)}}</span>",
+		"{{Lyric|KAITO|回る}}　<span style=\"font-size:90%\">{{Lyric|Nene|(回る)}}</span>",
+		"{{Lyric|KAITO|回る}}　<span style=\"font-size: 90%; color: red\">{{Lyric|Nene|(回る)}}</span>",
+		"{{Lyric|KAITO|回る}}　<span style=\"font-size: 90%\">{{Lyric|Nene|(回る)}}",
+	} {
+		if _, err := parseSekaipediaLyricColumn(invalid, set); !errors.Is(err, ErrUnsupportedTable) {
+			t.Fatalf("invalid font-size span %q error=%v", invalid, err)
+		}
+	}
+}
+
 func TestSekaipediaPlainColumnAcceptsClosedMultilineFormatting(t *testing.T) {
 	for _, test := range []struct {
 		name   string
@@ -1434,6 +1475,7 @@ func TestSekaipediaPlainColumnAcceptsClosedMultilineFormatting(t *testing.T) {
 		{name: "partial multiline nowiki", source: "前<nowiki>{{literal}}\n<3</nowiki>後", want: []string{"前{{literal}}", "<3後"}},
 		{name: "color span wrapper", source: "<span style=\"color:#a83529\">歌う\n踊る</span>", want: []string{"歌う", "踊る"}},
 		{name: "margin span wrapper", source: "<span style=\"margin-left: 160px\">歌う\n踊る</span>", want: []string{"歌う", "踊る"}},
+		{name: "font size span wrapper", source: "<span style=\"font-size: 90%\">歌う\n踊る</span>", want: []string{"歌う", "踊る"}},
 		{name: "strike big bold wrapper", source: "'''<s><big>歌う\n踊る</big></s>'''", want: []string{"歌う", "踊る"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -1454,6 +1496,7 @@ func TestSekaipediaPlainColumnAcceptsClosedMultilineFormatting(t *testing.T) {
 		"{{Color|#fff|\n歌う\n}",
 		"<span class=lyrics>歌う</span>",
 		"<span style=\"margin-left: 5000px\">歌う</span>",
+		"<span style=\"font-size: 900%\">歌う</span>",
 		"<s>歌う",
 	} {
 		if _, err := parseSekaipediaPlainLyricColumn(invalid); !errors.Is(err, ErrUnsupportedTable) {

@@ -1,5 +1,11 @@
 # 更新日志
 
+## Sekaipedia 歌词：认得调小字号的和声（2026-12-20）
+
+- Sekaipedia 的 ダンサーインザバニー（841，修订 364734）把和声 (回る) 用 `<span style="font-size: 90%">` 调小字号，夹在两位歌手的模板之间。解析器以前在模板之间只认颜色 span 和缩进 span，于是整页报 `unsupported lyrics table`，Full 和 Game 两个标签一起读不出来。
+- 现在模板之间和整栏外层都接受 `<span style="font-size: N%">`，N 为 10–400。单位不是 `%`、冒号后没有空格、带其他样式、超出范围或没有闭合的，仍然整页拒收（`TestSekaipediaTaggedColumnAcceptsFontSizeSpanAroundBackgroundVocals`、`TestSekaipediaTaggedColumnAcceptsClosedSingerAndRubyTemplateForms`、`TestSekaipediaPlainColumnAcceptsClosedMultilineFormatting`）。修好后这一页读出 SEKAI 版本：Full 105 句，Game 49 句，是 Full 前 49 句的截取。
+- 部署不需要迁移。
+
 ## JP 剧情库默认改为 StarMoe 发布的日服文件（2026-11-22）
 
 - `upstream.jp_scripts_library_url`（env `UPSTREAM_JP_SCRIPTS_LIBRARY_URL`）的默认值改为 `https://storage.pjsk.moe/jp`，即 StarMoe 发布的日服游戏文件，路径与资源站相同，包含全部卡牌剧情和区域对话脚本。读取顺序和日文判据不变（`TestSideStorySourcesDefaultToTheStartappMirrorsAndFollowOverrides`）。
