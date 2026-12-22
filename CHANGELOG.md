@@ -1,5 +1,13 @@
 # 更新日志
 
+## 歌词注音：罗马音分不清的假名按词典写（2026-12-22）
+
+- Sekaipedia 的注音是从罗马音转成假名的，但有几种假名写成罗马音完全一样，转换只能猜：今夜 konya 转成「こにゃ」，恋愛 renai 转成「れない」，気付く、三日月 的 づ 都写成 ず，炎 honou 转成「ほのう」。シャンティ（276）的「今夜」就是这样在站上显示成「こにゃ」的。
+- 现在读音和词典读音的罗马音相同、只有假名不同时，采用词典的假名（`TestSekaipediaRubyRestoresDictionaryKanaSpelling`）。发音不同的读音不动，例如 運命 注 sadame 仍是「さだめ」，明日 注 asu 仍是「あす」（`TestSekaipediaRomajiSoundMatchesOnlyIndistinguishableKana`）。
+- 词典里 預ける、頷く 的部分变形和 稲妻 是旧写法（あづ、うなづ、いなづま），改按现代假名写成 あず、うなず、いなずま。词典补注音（`POST /api/editor/v1/lyrics/document/ruby`）给出的建议同样改了。
+- 用 2026-10-14 存下的 683 个来源页前后对比：133 页有注音改变，共 63 种改法，分段和正文都没有变化。来源页自己写错的罗马音（今度 写成 nando）和真的唱成别的读音，程序分不出来，仍要人工核对。
+- 只影响以后的解析，已经发布的歌词不会自动改变。部署不需要迁移。
+
 ## Sekaipedia 歌词：认得调小字号的和声（2026-12-20）
 
 - Sekaipedia 的 ダンサーインザバニー（841，修订 364734）把和声 (回る) 用 `<span style="font-size: 90%">` 调小字号，夹在两位歌手的模板之间。解析器以前在模板之间只认颜色 span 和缩进 span，于是整页报 `unsupported lyrics table`，Full 和 Game 两个标签一起读不出来。

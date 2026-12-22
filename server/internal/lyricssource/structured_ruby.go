@@ -167,6 +167,9 @@ func SuggestRubySpans(text string) ([]RubySpan, error) {
 		spans := []RubySpan{{Text: token.Surface}}
 		if containsKanji(token.Surface) {
 			if aligned, ok := tokenRubySpans(token, true); ok {
+				for index := range aligned {
+					aligned[index].Reading = modernKanaSpelling(aligned[index].Text, aligned[index].Reading)
+				}
 				spans = aligned
 			}
 		}
@@ -176,6 +179,22 @@ func SuggestRubySpans(text string) ([]RubySpan, error) {
 		return []RubySpan{{Text: text}}, nil
 	}
 	return result, nil
+}
+
+// modernKanaSpelling corrects the few words whose IPADIC reading, or that of
+// some of their inflections, keeps the old づ where the modern kana orthography
+// writes ず (預ける is あずける, but IPADIC reads it アヅケル).
+func modernKanaSpelling(text, reading string) string {
+	for _, word := range [...]struct{ text, old, modern string }{
+		{"預", "あづ", "あず"},
+		{"頷", "うなづ", "うなず"},
+		{"稲妻", "いなづま", "いなずま"},
+	} {
+		if strings.Contains(text, word.text) {
+			reading = strings.ReplaceAll(reading, word.old, word.modern)
+		}
+	}
+	return reading
 }
 
 func initializeFuriganaTokenizer() error {

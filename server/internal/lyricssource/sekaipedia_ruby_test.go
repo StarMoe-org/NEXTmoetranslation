@@ -866,3 +866,61 @@ func TestSekaipediaLineRubyErrorNamesLineAndReason(t *testing.T) {
 		}
 	}
 }
+
+func TestSekaipediaRubyRestoresDictionaryKanaSpelling(t *testing.T) {
+	tests := []struct {
+		name, japanese, romanized string
+		want                      map[string]string
+	}{
+		{"n before y", "今夜も来たのかい", "konya mo kita no kai", map[string]string{"今夜": "こんや"}},
+		{"n before a vowel", "恋愛をした", "renai o shita", map[string]string{"恋愛": "れんあい"}},
+		{"n before a vowel inside a longer base", "大団円だ", "daidanen da", map[string]string{"大団円": "だいだんえん"}},
+		{"zu spelled づ", "気付いてよ", "kizuite yo", map[string]string{"気付": "きづ"}},
+		{"zu spelled づ across a word", "三日月が燃える", "mikazuki ga moeru", map[string]string{"三日月": "みかづき"}},
+		{"ji spelled ぢ", "縮まる距離", "chijimaru kyori", map[string]string{"縮": "ちぢ", "距離": "きょり"}},
+		{"long o spelled おお", "炎を燃やせ", "honou o moyase", map[string]string{"炎": "ほのお"}},
+		{"long o spelled おう", "上手に笑う", "joozu ni warau", map[string]string{"上手": "じょうず"}},
+		{"modern ず kept", "頷いた稲妻", "unazuita inazuma", map[string]string{"頷": "うなず", "稲妻": "いなずま"}},
+		{"modern ず over the old dictionary spelling", "預けた", "azuketa", map[string]string{"預": "あず"}},
+		{"real nya kept", "老若男女", "rounyakunannyo", map[string]string{"老若男女": "ろうにゃくなんにょ"}},
+		{"another reading kept", "運命を知る", "sadame o shiru", map[string]string{"運命": "さだめ"}},
+		{"another valid reading kept", "明日を待つ", "asu o matsu", map[string]string{"明日": "あす"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			spans, ok := deriveSekaipediaRuby(test.japanese, test.romanized)
+			if !ok || !rubySpansValidForText(test.japanese, spans) {
+				t.Fatalf("spans=%+v ok=%t", spans, ok)
+			}
+			got := make(map[string]string)
+			for _, span := range spans {
+				if span.Reading != "" {
+					got[span.Text] = span.Reading
+				}
+			}
+			for base, reading := range test.want {
+				if got[base] != reading {
+					t.Errorf("%s reads %q, want %q (spans %+v)", base, got[base], reading, spans)
+				}
+			}
+		})
+	}
+}
+
+func TestSekaipediaRomajiSoundMatchesOnlyIndistinguishableKana(t *testing.T) {
+	for _, pair := range [][2]string{
+		{"こんや", "こにゃ"}, {"れんあい", "れない"}, {"つづ", "つず"}, {"はなぢ", "はなじ"},
+		{"ほのお", "ほのう"}, {"とおり", "とうり"}, {"じゅんい", "じゅに"},
+	} {
+		if left, right := sekaipediaRomajiSound(pair[0]), sekaipediaRomajiSound(pair[1]); left != right {
+			t.Errorf("%s=%q and %s=%q should sound alike", pair[0], left, pair[1], right)
+		}
+	}
+	for _, pair := range [][2]string{
+		{"あした", "あす"}, {"ほんとう", "ほんと"}, {"かんたん", "かたん"}, {"きって", "きて"}, {"さくら", "ざくら"},
+	} {
+		if left, right := sekaipediaRomajiSound(pair[0]), sekaipediaRomajiSound(pair[1]); left == right {
+			t.Errorf("%s and %s should stay apart, both %q", pair[0], pair[1], left)
+		}
+	}
+}

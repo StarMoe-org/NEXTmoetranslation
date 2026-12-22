@@ -98,13 +98,14 @@ func deriveSekaipediaRubyMode(japanese, romanized string, lastResort bool) ([]Ru
 		return nil, false
 	}
 	if source, ok := deriveSekaipediaSourceRuby(japanese, romanized); ok {
-		return applySekaipediaFixedReviewedOrthography(japanese, source), true
+		source = applySekaipediaFixedReviewedOrthography(japanese, source)
+		return restoreSekaipediaKanaSpelling(japanese, source), true
 	}
 	if hybrid, ok := deriveSekaipediaHybridRuby(japanese, romanized); ok {
-		return hybrid, true
+		return restoreSekaipediaKanaSpelling(japanese, hybrid), true
 	}
 	if dictionary, err := generateRubySpans(japanese); err == nil && rubySpansValidForText(japanese, dictionary) {
-		return dictionary, true
+		return restoreSekaipediaKanaSpelling(japanese, dictionary), true
 	}
 	if !lastResort {
 		return nil, false
@@ -123,7 +124,91 @@ func deriveSekaipediaLastResortRuby(japanese, romanized string) ([]RubySpan, boo
 	if !ok {
 		return nil, false
 	}
-	return applySekaipediaFixedReviewedOrthography(japanese, source), true
+	source = applySekaipediaFixedReviewedOrthography(japanese, source)
+	return restoreSekaipediaKanaSpelling(japanese, source), true
+}
+
+// restoreSekaipediaKanaSpelling respells a reading taken from romaji as the
+// dictionary does when both are the same romaji. Romaji cannot tell こんや from
+// こにゃ ("konya"), れんあい from れない ("renai"), づ from ず, ぢ from じ, or the
+// two long o spellings おお and おう, so the converter's kana is a guess there
+// and the dictionary knows the word. A reading that differs in sound, such as
+// 運命 read "sadame", is what the source says is sung and stays.
+func restoreSekaipediaKanaSpelling(japanese string, source []RubySpan) []RubySpan {
+	var dictionary []RubySpan
+	result := append([]RubySpan(nil), source...)
+	start := 0
+	for index := range result {
+		span := result[index]
+		end := start + len(span.Text)
+		if span.Reading == "" {
+			start = end
+			continue
+		}
+		if dictionary == nil {
+			// Unreadable tokens stay plain, so one of them does not hide the rest.
+			suggested, err := SuggestRubySpans(japanese)
+			if err != nil {
+				return result
+			}
+			dictionary = suggested
+		}
+		sound := sekaipediaRomajiSound(span.Reading)
+		reading, ok := rubyReadingBetween(dictionary, start, end)
+		if !ok || sekaipediaRomajiSound(reading) != sound {
+			// The line may tokenize across the base (今|夜空) or pick another word.
+			var standalone []rune
+			standalone, ok = kagomeKanaReading(span.Text)
+			reading = modernKanaSpelling(span.Text, string(standalone))
+		}
+		if ok && reading != span.Reading && sekaipediaRomajiSound(reading) == sound {
+			result[index].Reading = reading
+		}
+		start = end
+	}
+	return result
+}
+
+// rubyReadingBetween joins the readings of the spans that cover exactly the
+// bytes [start, end) of their text. It fails when a span crosses either end or
+// has no reading.
+func rubyReadingBetween(spans []RubySpan, start, end int) (string, bool) {
+	var reading strings.Builder
+	offset := 0
+	for _, span := range spans {
+		next := offset + len(span.Text)
+		if next > start && offset < end {
+			if offset < start || next > end || span.Reading == "" {
+				return "", false
+			}
+			reading.WriteString(span.Reading)
+		}
+		offset = next
+	}
+	return reading.String(), reading.Len() > 0
+}
+
+// sekaipediaRomajiSound writes hiragana as romaji without a syllable mark after
+// ん, with づ, ぢ and を as the romaji they share with ず, じ and お, and with
+// both spellings of a long o as "ou". It only serves to compare two readings.
+func sekaipediaRomajiSound(reading string) string {
+	var sound strings.Builder
+	runes := []rune(reading)
+	for index := 0; index < len(runes); index++ {
+		if index+1 < len(runes) {
+			if romaji, ok := sekaipediaKanaRomaji[string(runes[index:index+2])]; ok {
+				sound.WriteString(romaji)
+				index++
+				continue
+			}
+		}
+		if romaji, ok := sekaipediaKanaRomaji[string(runes[index])]; ok {
+			sound.WriteString(romaji)
+			continue
+		}
+		sound.WriteRune(runes[index])
+	}
+	return strings.ReplaceAll(sound.String(), "oo", "ou")
 }
 
 func deriveSekaipediaSourceRuby(japanese, romanized string) ([]RubySpan, bool) {
@@ -1925,6 +2010,25 @@ var sekaipediaRomajiKana = map[string]string{
 	"ya": "や", "yu": "ゆ", "yo": "よ", "ra": "ら", "ri": "り", "ru": "る", "re": "れ", "ro": "ろ",
 	"wa": "わ", "wo": "を",
 }
+
+// sekaipediaKanaRomaji is sekaipediaRomajiKana the other way round, one
+// spelling for each kana, for sekaipediaRomajiSound.
+var sekaipediaKanaRomaji = func() map[string]string {
+	result := make(map[string]string, len(sekaipediaRomajiKana))
+	for romaji, kana := range sekaipediaRomajiKana {
+		if current, ok := result[kana]; !ok || romaji < current {
+			result[kana] = romaji
+		}
+	}
+	for kana, romaji := range map[string]string{
+		"ん": "n", "を": "o",
+		"ず": "zu", "づ": "zu", "じ": "ji", "ぢ": "ji",
+		"じゃ": "ja", "じゅ": "ju", "じょ": "jo", "ぢゃ": "ja", "ぢゅ": "ju", "ぢょ": "jo",
+	} {
+		result[kana] = romaji
+	}
+	return result
+}()
 
 func sekaipediaIgnorableRomanizedWord(value string) bool {
 	return len(value) == 1 && value[0] >= 'a' && value[0] <= 'z' && !strings.ContainsRune("aiueon", rune(value[0]))
