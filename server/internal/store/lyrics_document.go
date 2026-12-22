@@ -48,9 +48,10 @@ type LyricsDocumentSource struct {
 // replaces the document credits for this rendition, translated or not; an
 // empty object publishes the rendition without credits. EditionCredits are
 // the credits of this rendition in non-default editions. GameSource, valid
-// when game is same, cut or independent, attributes the Game side and its
+// when the rendition has a Game side, attributes the Game side and its
 // relation to Full to another revision than the document source, e.g. the
-// Game Size page of a song whose full lyrics come from another wiki.
+// Game Size page of a song whose full lyrics come from another wiki; a
+// Game-only rendition is attributed to it as a whole.
 type LyricsDocumentRendition struct {
 	Key                string                           `json:"key"`
 	Kind               string                           `json:"kind,omitempty"`
@@ -403,6 +404,9 @@ func compileLyricsDocument(request LyricsDocumentRequest, source lyricsDocumentS
 	document := model.LyricsSourceDocument{SchemaVersion: model.LyricsSourceDocumentSchemaVersionV3}
 	seenKeys := map[string]bool{}
 	hasTranslation, credited := false, false
+	// citesSource is false while every rendition is Game-only with its own
+	// gameSource, which would leave source.url attributed to nothing.
+	citesSource := false
 	var uncredited []string
 	// A rendition-level problem skips the rendition but its lines are still
 	// checked, so one response lists every issue.
@@ -462,12 +466,19 @@ func compileLyricsDocument(request LyricsDocumentRequest, source lyricsDocumentS
 				return lyricsDocumentDraft{}, &LyricsDocumentError{Code: LyricsDocumentErrorSourceRevision,
 					Details: []string{fmt.Sprintf("rendition %q gameSource: %v", key, err)}}
 			}
-			if game == "none" || game == "only" {
-				renditionIssue("game", "gameSource",
-					"gameSource is only valid when game is same, cut or independent; a Game-only rendition takes source.url")
+			if game == "none" {
+				renditionIssue("game", "gameSource", "gameSource is only valid when the rendition has a Game side")
 			} else if parsed != source {
 				gameSource = &parsed
 			}
+		}
+		// A Game-only rendition has nothing else to attribute, so its
+		// gameSource stands in for the document source.
+		renditionSource := source
+		if game == "only" && gameSource != nil {
+			renditionSource, gameSource = *gameSource, nil
+		} else {
+			citesSource = true
 		}
 		var renditionCredits *LyricsDocumentCredits
 		if input.TranslationCredits != nil {
@@ -574,7 +585,7 @@ func compileLyricsDocument(request LyricsDocumentRequest, source lyricsDocumentS
 			addIssue(key, "", -1, "", err.Error())
 			continue
 		}
-		identities := []model.LyricsSourceFixedIdentity{lyricsDocumentFixedIdentity(source, identityKey, key, label, reason, fetchedAt)}
+		identities := []model.LyricsSourceFixedIdentity{lyricsDocumentFixedIdentity(renditionSource, identityKey, key, label, reason, fetchedAt)}
 		if gameSource != nil {
 			identities = append(identities, lyricsDocumentFixedIdentity(*gameSource, gameIdentityKey, key, label, reason, fetchedAt))
 		}
@@ -618,6 +629,10 @@ func compileLyricsDocument(request LyricsDocumentRequest, source lyricsDocumentS
 		}
 		draft.translations = append(draft.translations, translation)
 		draft.recordEditions(key, fullEditions, gameEditions, editionCredits)
+	}
+	if !citesSource && len(request.Renditions) > 0 {
+		addIssue(request.Renditions[0].Key, "game", -1, "gameSource",
+			"every rendition is Game-only with its own gameSource, so source.url attributes nothing; cite one of them as source.url")
 	}
 	if len(document.FixedIdentities) > maxLyricsSourceFixedIdentitiesForDocument {
 		addIssue("", "", -1, "gameSource", fmt.Sprintf("the renditions and their gameSource name %d source revisions; a document holds at most %d",

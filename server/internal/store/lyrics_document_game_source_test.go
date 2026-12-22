@@ -115,7 +115,65 @@ func TestPublishLyricsDocumentGameSourceNamingTheDocumentSourceAddsNothing(t *te
 	}
 }
 
-func TestPublishLyricsDocumentGameSourceNeedsAFullAndAGameSide(t *testing.T) {
+// An event vocal that only has a Game Size keeps citing its own page when the
+// song's full lyrics, in another rendition, come from another wiki.
+func TestPublishLyricsDocumentGameOnlyRenditionCitesItsGameSourceAndRoundTrips(t *testing.T) {
+	s := setupLyricsDocumentStore(t)
+	request := lyricsDocumentGameSourceRequest("independent")
+	gameSource := *request.Renditions[0].GameSource
+	gameOnly := LyricsDocumentRendition{
+		Key: "alternate-event", Kind: "alternate", Label: "Another Vocal", PerformerIDs: []int{1}, Game: "only", GameSource: &gameSource,
+		GameLines: []LyricsDocumentLine{{Japanese: "{短|みじか}い{試験|しけん}", Chinese: "短短的测试"}, {Japanese: "おわり", Chinese: "结束"}},
+	}
+	// First in the document, so source.url is not simply the first attribution.
+	request.Renditions = append([]LyricsDocumentRendition{gameOnly}, request.Renditions...)
+	result, detail := publishLyricsDocumentForTest(t, s, request, 0)
+
+	components := 0
+	for _, attribution := range detail.Renditions[0].Provenance {
+		components++
+		if attribution.RevisionURL != lyricsDocumentGameSourceGameURL || attribution.Provider != model.LyricsSourceProviderSekaipedia ||
+			attribution.Title != lyricsDocumentGameSourceGameName {
+			t.Fatalf("Game-only attribution=%+v, want the gameSource", attribution)
+		}
+	}
+	if components < 3 {
+		t.Fatalf("Game-only provenance=%+v", detail.Renditions[0].Provenance)
+	}
+	for _, attribution := range detail.Renditions[1].Provenance {
+		if strings.HasSuffix(attribution.Component, "/full_text") && attribution.RevisionURL != lyricsDocumentGameSourceFullURL {
+			t.Fatalf("Full attribution=%+v, want source.url", attribution)
+		}
+	}
+
+	export, err := s.ExportLyricsDocument(context.Background(), lyricsDocumentTestMusicID, result.Document, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(export.Warnings) != 0 {
+		t.Fatalf("export warnings=%+v", export.Warnings)
+	}
+	want := LyricsDocumentSource{URL: lyricsDocumentGameSourceGameURL, Title: lyricsDocumentGameSourceGameName}
+	if export.Document.Source.URL != lyricsDocumentGameSourceFullURL {
+		t.Fatalf("exported source=%+v", export.Document.Source)
+	}
+	for _, rendition := range export.Document.Renditions {
+		if rendition.GameSource == nil || *rendition.GameSource != want {
+			t.Fatalf("%s exported gameSource=%+v", rendition.Key, rendition.GameSource)
+		}
+	}
+	again := export.Document
+	again.DryRun = true
+	republished, err := s.PublishLyricsDocumentServed(context.Background(), again, LyricsDocumentServed{Detail: result.Document}, "document-admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if republished.Changes.Changed {
+		t.Fatalf("publishing the export changes the song: %+v", republished.Changes)
+	}
+}
+
+func TestPublishLyricsDocumentGameSourceNeedsAGameSideAndASourceInUse(t *testing.T) {
 	for _, mode := range []string{"none", "only"} {
 		t.Run(mode, func(t *testing.T) {
 			s := setupLyricsDocumentStore(t)

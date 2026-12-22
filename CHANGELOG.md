@@ -1,5 +1,11 @@
 # 更新日志
 
+## 歌词文档：只有 Game 的版本可以注明自己的来源（2026-12-23）
+
+- 千本桜（110）、Gimme×Gimme（83）的活动版本只有 Game Size，出自 Sekaipedia；补进 VIRTUAL SINGER 版本的完整歌词出自 vocaloid.fandom。文档的 `source.url` 只能写一个，以前改成完整歌词的页面后，活动版本的出处也会跟着变成那一页。
+- 现在 `game` 为 `only` 的 rendition 也接受 `gameSource`，带了就把这个版本的全部署名归到它，不带照旧用 `source.url`。`GET` 导出同样写回，原样提交没有改动，也不再报 `source_differs`（`TestPublishLyricsDocumentGameOnlyRenditionCitesItsGameSourceAndRoundTrips`）。
+- 所有 rendition 都是带自己 `gameSource` 的 `only` 时仍然拒收，因为 `source.url` 没有署名任何内容（`TestPublishLyricsDocumentGameSourceNeedsAGameSideAndASourceInUse`）。部署不需要迁移。
+
 ## 歌词注音：罗马音分不清的假名按词典写（2026-12-22）
 
 - Sekaipedia 的注音是从罗马音转成假名的，但有几种假名写成罗马音完全一样，转换只能猜：今夜 konya 转成「こにゃ」，恋愛 renai 转成「れない」，気付く、三日月 的 づ 都写成 ず，炎 honou 转成「ほのう」。シャンティ（276）的「今夜」就是这样在站上显示成「こにゃ」的。

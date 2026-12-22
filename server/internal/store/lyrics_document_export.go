@@ -682,7 +682,8 @@ func (e *lyricsDocumentExporter) request(detail PublicLyricsV3DetailDocument) Ly
 // source picks the Full text attribution of the first rendition (Game text
 // for a Game-only rendition). The Game side of a rendition with Full and Game
 // that cites one other revision, with its relation, becomes the rendition's
-// gameSource; every other attributed revision gets a warning.
+// gameSource, and so does the one other revision a Game-only rendition cites;
+// every other attributed revision gets a warning.
 func (e *lyricsDocumentExporter) source(detail PublicLyricsV3DetailDocument) PublicLyricsV3ComponentAttribution {
 	var chosen *PublicLyricsV3ComponentAttribution
 	for _, suffix := range []string{"/full_text", "/game_text", ""} {
@@ -714,7 +715,11 @@ func (e *lyricsDocumentExporter) source(detail PublicLyricsV3DetailDocument) Pub
 	}
 	for _, rendition := range detail.Renditions {
 		prefix := "renditions/" + rendition.Key + "/"
+		gameOnly := rendition.Full == nil && rendition.Game != nil
 		gameComponent := func(attribution PublicLyricsV3ComponentAttribution) bool {
+			if gameOnly {
+				return true
+			}
 			switch strings.TrimPrefix(attribution.Component, prefix) {
 			case "game_text", "game_performer_segmentation", "game_ruby", "relation":
 				return true
@@ -722,7 +727,7 @@ func (e *lyricsDocumentExporter) source(detail PublicLyricsV3DetailDocument) Pub
 			return false
 		}
 		var game *PublicLyricsV3ComponentAttribution
-		carried := rendition.Full != nil && rendition.Game != nil
+		carried := rendition.Game != nil
 		for index, attribution := range rendition.Provenance {
 			if !gameComponent(attribution) {
 				continue

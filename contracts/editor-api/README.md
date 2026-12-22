@@ -99,7 +99,7 @@ curl -sS "$BASE/api/editor/v1/lyrics/document?musicId=<id>" -H "Authorization: B
 - 某个 rendition 公开的署名与 `PUT` 默认会给它的署名不同时，这个 rendition 带自己的 `translationCredits`。
 - 歌曲有多个译本时，`document` 带 `translationEditions`（默认译本在前）。各行的 `zh` 和署名属于默认译本；其他译本的译文在行的 `zhEditions` 里，署名在 rendition 的 `editionCredits` 里，写法见配方 12。只有隐式译本（key `main`，名称 `默认译本`）的歌不带这三个字段。
 - `source.url` 取第一个带 Full 文本署名的 rendition 的修订链接；没有 Full 文本署名时取 Game 文本的。
-- 同时有 Full 和 Game 的 rendition，如果 Game 面的署名（`game_text`、`game_performer_segmentation`、`game_ruby`）和 `relation` 都指向同一个与 `source.url` 不同的修订，这个修订导出为该 rendition 的 `gameSource`（4.3）。
+- 同时有 Full 和 Game 的 rendition，如果 Game 面的署名（`game_text`、`game_performer_segmentation`、`game_ruby`）和 `relation` 都指向同一个与 `source.url` 不同的修订，这个修订导出为该 rendition 的 `gameSource`（4.3）。只有 Game 的 rendition 的全部署名都指向同一个与 `source.url` 不同的修订时，也导出为它的 `gameSource`。
 - `expectedRevision` 已填成 `PUT` 比对的值（4.2），不要改。
 
 `warnings` 总是数组，每项为 `{code, rendition?, side?, line?, message}`：`side` 为 `full` 或 `game`，`line` 是该面内从 0 开始的行号。`[]` 表示原样提交 `document` 后主站显示的内容不变；行 ID、`revision`、`updatedAt` 由 `PUT` 重新生成。
@@ -182,9 +182,11 @@ curl -sS "$BASE/api/editor/v1/lyrics/document?musicId=<id>" -H "Authorization: B
   - `label?`：缺省按 kind 取 `Original Version` / `SEKAI Version` / `VIRTUAL SINGER Version`；`alternate` 必须自带。
   - 其余为 `performerIds?`、`game?`（缺省 `none`）、`gameSource?`、`lines[]`、`gameLines?`、`translationCredits?`、`editionCredits?`。
   - `gameSource?`：`{url, title?}`，规则与 `source` 相同。Full 和 Game 出自不同页面时使用，例如完整歌词在 vocaloid.fandom、Game Size 在 Sekaipedia：`source.url` 填完整歌词的修订，`gameSource` 填 Game Size 的修订。
-    - 只在 `game` 为 `same`、`cut`、`independent` 时有效，否则得到 `field: "gameSource"` 的 issue；只有 Game 的 rendition 直接用 `source.url`。链接不合格返回 `422 source_revision_required`，详情以 `rendition "<key>" gameSource:` 开头。
+    - 只在有 Game 面时有效，`game` 为 `none` 时得到 `field: "gameSource"` 的 issue。
+    - `game` 为 `only` 时，这个 rendition 的全部署名都归到 `gameSource`；不带就用 `source.url`。例如活动版本只有 Game Size（Sekaipedia），另一个 rendition 的完整歌词在 vocaloid.fandom（`TestPublishLyricsDocumentGameOnlyRenditionCitesItsGameSourceAndRoundTrips`）。所有 rendition 都是带自己 `gameSource` 的 `only` 时，`source.url` 没有署名任何内容，得到 `field: "gameSource"` 的 issue。
+    - 链接不合格返回 `422 source_revision_required`，详情以 `rendition "<key>" gameSource:` 开头。
     - 公开详情里，这个 rendition 的 `relation`（Game 取哪些行、是否与 Full 相同）和 Game 面的文本、分段、注音署名 `gameSource`；Full 面和 `version` 仍署名 `source.url`。主站的来源列表按修订去重，两个修订各占一项。
-    - 与 `source` 是同一个修订时等于没写，导出也不会带它（`TestPublishLyricsDocumentGameSourceAttributesTheGameSideAndRoundTrips`、`TestPublishLyricsDocumentGameSourceNamingTheDocumentSourceAddsNothing`、`TestPublishLyricsDocumentGameSourceNeedsAFullAndAGameSide`）。
+    - 与 `source` 是同一个修订时等于没写，导出也不会带它（`TestPublishLyricsDocumentGameSourceAttributesTheGameSideAndRoundTrips`、`TestPublishLyricsDocumentGameSourceNamingTheDocumentSourceAddsNothing`、`TestPublishLyricsDocumentGameSourceNeedsAGameSideAndASourceInUse`）。
     - 每个修订占一个来源身份，整份文档最多 16 个，超出时得到 `field: "gameSource"` 的 issue。
 - 每行的字段：
   - `ja`（必填）：单行，不超过 8192 字节。
