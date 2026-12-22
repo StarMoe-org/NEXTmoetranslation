@@ -124,4 +124,9 @@ INSERT INTO lyrics_provider_contributor_aliases(provider,music_id,catalog_contri
 		name:    "side_stories",
 		sql:     migrationV39SideStoriesSQL,
 	},
+	{
+		version: 40,
+		name:    "lyrics_source_artifacts_vocaloid_lyrics_wiki_origin",
+		sql:     migrationV40VocaloidLyricsWikiOriginSQL,
+	},
 }

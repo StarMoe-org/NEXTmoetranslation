@@ -590,11 +590,11 @@ type publicSongLyricsV1 struct {
 }
 
 // publicLyricsV1SourceLicense derives the stable public license pair for the
-// imported extraction source. Sekaipedia pages are published under CC BY-SA
-// 4.0; Fandom pages under CC BY-SA 3.0; other legacy sources keep no
-// public license claim.
+// imported extraction source. Sekaipedia and Miraheze pages are published
+// under CC BY-SA 4.0; Fandom pages under CC BY-SA 3.0; other legacy sources
+// keep no public license claim.
 func publicLyricsV1SourceLicense(sourceURL string) (string, string) {
-	if strings.Contains(sourceURL, "sekaipedia.org/") {
+	if strings.Contains(sourceURL, "sekaipedia.org/") || strings.Contains(sourceURL, "vocaloidlyrics.miraheze.org/") {
 		return "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"
 	}
 	if strings.Contains(sourceURL, "fandom.com/") || strings.Contains(sourceURL, "wikia.com/") {

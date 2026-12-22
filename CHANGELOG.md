@@ -1,5 +1,12 @@
 # 更新日志
 
+## 歌词来源：接受 Vocaloid Lyrics Wiki（2026-12-23）
+
+- 幕を下ろそう、パレードへ（718）、デロスサントス（794）、Ribbon（717）等歌的完整歌词，已支持的站点都没有收录，只有搬到 Miraheze 的 Vocaloid Lyrics Wiki 有。`PUT /api/editor/v1/lyrics/document` 的 `source.url` 和 `gameSource.url` 现在接受 `vocaloidlyrics.miraheze.org`。
+- 它归在 provider `vocaloid_fandom` 下（主站这个 provider 显示的名称就是 Vocaloid Lyrics Wiki），但许可不同：这个站是 CC BY-SA 4.0，两个 Fandom 站是 CC BY-SA 3.0。公开详情的许可改为按站点决定（`model.LyricsSourceLicense`，`TestPublishLyricsDocumentServesVocaloidLyricsWikiSourceUnderItsOwnLicense`、`TestPublicV3RejectsAVocaloidLyricsWikiAttributionUnderTheFandomLicense`）。已经发布的歌，公开内容不变。
+- 数据库 schema v40 `lyrics_source_artifacts_vocaloid_lyrics_wiki_origin`：和 v37 一样只重建 `song_lyrics_source_artifacts`，放宽来源站点的检查，逐行原样复制（`TestMigrationV40RebuildsSongLyricsSourceArtifactsVerbatim`）。执行前自动生成 `/data/moesekai.db.pre-migration-v40.bak`。
+- 部署顺序：主站要先上线认得这个站点和许可的版本，再发布引用它的歌。旧版主站遇到不认得的来源会拒绝整首歌。
+
 ## 歌词文档：只有 Game 的版本可以注明自己的来源（2026-12-23）
 
 - 千本桜（110）、Gimme×Gimme（83）的活动版本只有 Game Size，出自 Sekaipedia；补进 VIRTUAL SINGER 版本的完整歌词出自 vocaloid.fandom。文档的 `source.url` 只能写一个，以前改成完整歌词的页面后，活动版本的出处也会跟着变成那一页。

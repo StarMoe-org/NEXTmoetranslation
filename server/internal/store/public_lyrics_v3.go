@@ -321,7 +321,7 @@ func buildLyricsV3Rendition(rendition model.LyricsSourceRendition, translations 
 		if !ok {
 			return PublicLyricsV3Rendition{}, fmt.Errorf("public v3 component %s identity is missing", binding.ComponentKey)
 		}
-		licenseName, licenseURL := publicLyricsProviderLicense(identity.Provider)
+		licenseName, licenseURL := model.LyricsSourceLicense(identity.Provider, identity.CanonicalURL)
 		if licenseName == "" || licenseURL == "" {
 			return PublicLyricsV3Rendition{}, fmt.Errorf("public v3 component %s has no provider license", binding.ComponentKey)
 		}
@@ -712,7 +712,7 @@ func validatePublicLyricsV3Rendition(rendition PublicLyricsV3Rendition) error {
 			containsPublicV3Control(attribution.LicenseURL) {
 			return errors.New("public v3 rendition provenance is invalid")
 		}
-		licenseName, licenseURL := publicLyricsProviderLicense(attribution.Provider)
+		licenseName, licenseURL := model.LyricsSourceLicense(attribution.Provider, attribution.RevisionURL)
 		if attribution.LicenseName != licenseName || attribution.LicenseURL != licenseURL {
 			return errors.New("public v3 rendition source license does not match its provider")
 		}

@@ -80,11 +80,12 @@ func TestMigrationV37RebuildsSongLyricsSourceArtifactsVerbatim(t *testing.T) {
 	if err := migrated.QueryRow(`SELECT MAX(version),COUNT(*) FROM schema_migrations`).Scan(&version, &migrationCount); err != nil {
 		t.Fatal(err)
 	}
-	if version != 39 || migrationCount != 39 {
+	if version != 40 || migrationCount != 40 {
 		t.Fatalf("schema_migrations max=%d count=%d", version, migrationCount)
 	}
 
-	// Open also applies v38 and v39, which only add the takeover and side-story tables.
+	// Open also applies v38 and v39, which only add the takeover and side-story
+	// tables, and v40, which widens the same CHECK once more.
 	afterSchema := v37SchemaObjects(t, migrated.DB)
 	for key, definition := range afterSchema {
 		if strings.HasPrefix(definition, "on lyrics_recovery_takeovers: ") || isV39SideStoryObject(definition) {
@@ -100,7 +101,7 @@ func TestMigrationV37RebuildsSongLyricsSourceArtifactsVerbatim(t *testing.T) {
 			if strings.Count(before, v36VocaloidFandomOriginCheck) != 1 {
 				t.Fatalf("v36 artifact DDL lacks the pinned origin CHECK:\n%s", before)
 			}
-			want = strings.Replace(before, v36VocaloidFandomOriginCheck, v37VocaloidFandomOriginCheck, 1)
+			want = withV40ArtifactOrigins(key, strings.Replace(before, v36VocaloidFandomOriginCheck, v37VocaloidFandomOriginCheck, 1))
 		}
 		if after, ok := afterSchema[key]; !ok || after != want {
 			t.Fatalf("schema object %s changed\nbefore=%s\nafter=%s", key, before, after)

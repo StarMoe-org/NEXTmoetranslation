@@ -64,7 +64,7 @@ func TestMigrationV39UpgradesAV38DatabaseByOnlyAddingSideStoryTables(t *testing.
 	defer migrated.Close()
 	var version, count int
 	if err := migrated.QueryRow(`SELECT MAX(version),COUNT(*) FROM schema_migrations`).Scan(&version, &count); err != nil ||
-		version != 39 || count != 39 {
+		version != 40 || count != 40 {
 		t.Fatalf("schema version=%d count=%d err=%v", version, count, err)
 	}
 	if _, err := os.Stat(path + ".pre-migration-v39.bak"); err != nil {
@@ -81,7 +81,7 @@ func TestMigrationV39UpgradesAV38DatabaseByOnlyAddingSideStoryTables(t *testing.
 			added = append(added, name)
 			continue
 		}
-		if before != definition {
+		if withV40ArtifactOrigins(name, before) != definition {
 			t.Fatalf("v39 changed %s:\nbefore %s\nafter  %s", name, before, definition)
 		}
 	}
@@ -148,7 +148,7 @@ func TestV39SideStoryConstraintsRejectInvalidRows(t *testing.T) {
 	}
 	defer database.Close()
 	var version int
-	if err := database.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 39 {
+	if err := database.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 40 {
 		t.Fatalf("fresh schema version=%d err=%v", version, err)
 	}
 	insertV39SideStoryGraph(t, database.DB)

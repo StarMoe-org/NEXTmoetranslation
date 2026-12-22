@@ -76,6 +76,9 @@ func pjskV1DetailRejection(body []byte) string {
 			return fmt.Sprintf("attributions[%d]: %v", index, err)
 		}
 		license, known := licenses[attribution.Provider]
+		if strings.HasPrefix(attribution.RevisionURL, "https://vocaloidlyrics.miraheze.org/") {
+			license = licenses["sekaipedia"] // CC BY-SA 4.0 by origin, not by provider
+		}
 		revisionID := int(attribution.RevisionID)
 		if !known || float64(revisionID) != attribution.RevisionID || revisionID < 1 {
 			return fmt.Sprintf("attributions[%d] has an invalid provider or revisionId", index)
@@ -133,7 +136,7 @@ func pjskCanonicalAttributionRevisionURL(value, provider string, revisionID int)
 		host := parsed.Hostname()
 		validHost := host == "www.sekaipedia.org"
 		if provider == "vocaloid_fandom" {
-			validHost = host == "vocaloid.fandom.com" || host == "projectsekai.fandom.com"
+			validHost = host == "vocaloid.fandom.com" || host == "projectsekai.fandom.com" || host == "vocaloidlyrics.miraheze.org"
 		}
 		return validHost && strings.HasPrefix(path, "/wiki/") && len(path) > len("/wiki/") &&
 			value == base+"?oldid="+revision
@@ -159,6 +162,8 @@ func TestServedLegacyV1DetailAttributionsPassTheMainSiteRules(t *testing.T) {
 		{"projectsekai canonical revision", "https://projectsekai.fandom.com/wiki/Song?oldid=5", 5, model.LyricsSourceProviderVocaloidFandom},
 		{"vocaloid fandom canonical revision", "https://vocaloid.fandom.com/wiki/Song?oldid=20", 20, model.LyricsSourceProviderVocaloidFandom},
 		{"sekaipedia canonical revision", "https://www.sekaipedia.org/wiki/Test_Song?oldid=77", 77, model.LyricsSourceProviderSekaipedia},
+		{"miraheze canonical revision", "https://vocaloidlyrics.miraheze.org/wiki/Song?oldid=88", 88, model.LyricsSourceProviderVocaloidFandom},
+		{"other miraheze wiki", "https://utaite.miraheze.org/wiki/Song?oldid=9", 9, ""},
 	}
 	records := make([]MusicCatalogRecord, len(cases))
 	for index := range cases {

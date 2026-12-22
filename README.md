@@ -84,7 +84,7 @@ go run ./cmd/lyrics-import-stage \
   -confirm-local-offline
 ```
 
-各离线命令对数据库 schema 的要求不同：`lyrics-stage` 要求迁移历史连续、止于 v18 至 v39；`lyrics-import-stage`、`lyrics-recovery-import` 与 `lyrics-recovery-public-candidate` 要求连续的 v27 至 v39（v39 只加卡牌剧情与区域对话的表，已审阅为兼容，v40 起拒绝）；`lyrics-preflight` 要求目录库正好是 v18；`lyrics-catalog-filter` 只读最高版本号，不设上限，也不检查连续性。新的 schema 版本要先审阅兼容性，再提高这些上限。只要有一首歌被整曲文档接管（v38 的 `lyrics_recovery_takeovers`），或者有一首歌的 source 文档归编辑器所有（用 `PUT /api/editor/v1/lyrics/document` 发布过的歌、迁移 v32 写入的歌曲 682、内嵌编辑器 seed 写入的歌，见 `refuseRecoveryItemsForEditorOwnedSongs`），`lyrics-recovery-import` 就拒绝新的恢复批次，因为批次必须覆盖整个曲库。v32 写入过歌曲 682 的数据库从一开始就是这样。重放已导入的批次不受影响。
+各离线命令对数据库 schema 的要求不同：`lyrics-stage` 要求迁移历史连续、止于 v18 至 v39；`lyrics-import-stage`、`lyrics-recovery-import` 与 `lyrics-recovery-public-candidate` 要求连续的 v27 至 v39（v39 只加卡牌剧情与区域对话的表，已审阅为兼容，v40 起拒绝，包括当前的 v40）；`lyrics-preflight` 要求目录库正好是 v18；`lyrics-catalog-filter` 只读最高版本号，不设上限，也不检查连续性。新的 schema 版本要先审阅兼容性，再提高这些上限。只要有一首歌被整曲文档接管（v38 的 `lyrics_recovery_takeovers`），或者有一首歌的 source 文档归编辑器所有（用 `PUT /api/editor/v1/lyrics/document` 发布过的歌、迁移 v32 写入的歌曲 682、内嵌编辑器 seed 写入的歌，见 `refuseRecoveryItemsForEditorOwnedSongs`），`lyrics-recovery-import` 就拒绝新的恢复批次，因为批次必须覆盖整个曲库。v32 写入过歌曲 682 的数据库从一开始就是这样。重放已导入的批次不受影响。
 
 ### 测试
 

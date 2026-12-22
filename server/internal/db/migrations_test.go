@@ -70,10 +70,12 @@ func TestMigrationsAfterV34MustNotMutateContentTables(t *testing.T) {
 	// migration may rebuild one of those listed here, and only as a verbatim
 	// copy: INSERT INTO <table> (<columns>) SELECT <same columns> FROM
 	// <renamed predecessor>, then DROP TABLE <renamed predecessor>.
-	// TestMigrationV37RebuildsSongLyricsSourceArtifactsVerbatim compares every
+	// TestMigrationV37RebuildsSongLyricsSourceArtifactsVerbatim and
+	// TestMigrationV40RebuildsSongLyricsSourceArtifactsVerbatim compare every
 	// row before and after.
 	verbatimRebuilds := map[int]map[string]string{
 		37: {"SONG_LYRICS_SOURCE_ARTIFACTS": "SONG_LYRICS_SOURCE_ARTIFACTS_V36"},
+		40: {"SONG_LYRICS_SOURCE_ARTIFACTS": "SONG_LYRICS_SOURCE_ARTIFACTS_V39"},
 	}
 	// These migrations may only create the named tables with their indexes and
 	// RAISE-only triggers.

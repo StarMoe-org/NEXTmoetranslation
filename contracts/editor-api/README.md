@@ -162,11 +162,11 @@ curl -sS "$BASE/api/editor/v1/lyrics/document?musicId=<id>" -H "Authorization: B
 - `musicId`（必填）：正整数，必须在目录里。
 - `expectedRevision`：见 4.2。
 - `source.url`（必填）：须满足以下全部条件，否则返回 `422 source_revision_required`：
-  - 站点是 `vocaloid.fandom.com`、`projectsekai.fandom.com`、`www.sekaipedia.org` 或 `moegirl.icu`；
+  - 站点是 `vocaloid.fandom.com`、`projectsekai.fandom.com`、`vocaloidlyrics.miraheze.org`、`www.sekaipedia.org` 或 `moegirl.icu`；
   - 路径是 `/wiki/<页面>` 或 `index.php?title=<页面>`（也接受 `/w/index.php`）；
   - 带唯一的 `?oldid=<正整数>`。
 
-  页面名里的 `?` 写成 `%3F`。公开详情里记录的是规范化后的 `https://<站点>/wiki/<页面>?oldid=<N>`。`projectsekai.fandom.com` 与 `vocaloid.fandom.com` 同属 provider `vocaloid_fandom`（由数据库迁移 v37 放开）。`source.title` 可选，缺省取页面名。
+  页面名里的 `?` 写成 `%3F`。公开详情里记录的是规范化后的 `https://<站点>/wiki/<页面>?oldid=<N>`。`projectsekai.fandom.com` 与 `vocaloid.fandom.com` 同属 provider `vocaloid_fandom`（由数据库迁移 v37 放开）；`vocaloidlyrics.miraheze.org`（Vocaloid Lyrics Wiki）也归在这个 provider 下（迁移 v40），但许可是 CC BY-SA 4.0，公开详情按站点写许可，另外两个站点仍是 CC BY-SA 3.0。`source.title` 可选，缺省取页面名。
 - `translationCredit` / `proofreadingCredit`：文档级公开署名，每项单行、不超过 2048 字节。
   - 它们是默认译本的署名，给每个有 `zh`、且没有自己 `translationCredits` 的 rendition。
   - 存在这样的 rendition 时至少要填一个，否则得到 `field: "translationCredit"` 的 issue；每个带 `zh` 的 rendition 都自带署名时可以都不填（`TestPublishLyricsDocumentNeedsDocumentCreditsOnlyForRenditionsWithoutTheirOwn`）。

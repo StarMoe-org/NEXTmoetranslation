@@ -154,7 +154,7 @@ func publicLyricsAttributionsFrom(
 		if !used[identity.RenditionKey] {
 			continue
 		}
-		licenseName, licenseURL := publicLyricsProviderLicense(identity.Provider)
+		licenseName, licenseURL := model.LyricsSourceLicense(identity.Provider, identity.CanonicalURL)
 		attribution := PublicLyricsAttribution{
 			Provider: identity.Provider, Title: identity.Title, RevisionID: identity.RevisionID,
 			RevisionURL: identity.CanonicalURL, LicenseName: licenseName, LicenseURL: licenseURL,
@@ -167,19 +167,6 @@ func publicLyricsAttributionsFrom(
 		}
 	}
 	return result
-}
-
-func publicLyricsProviderLicense(provider model.LyricsSourceProvider) (string, string) {
-	switch provider {
-	case model.LyricsSourceProviderVocaloidFandom:
-		return "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/"
-	case model.LyricsSourceProviderMoegirl, model.LyricsSourceProviderMoegirlPublicExact:
-		return "CC BY-NC-SA 3.0", "https://creativecommons.org/licenses/by-nc-sa/3.0/"
-	case model.LyricsSourceProviderSekaipedia:
-		return "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"
-	default:
-		return "", ""
-	}
 }
 
 func publicLyricsAvailableVersions(document model.LyricsSourceDocument) []string {
@@ -220,7 +207,7 @@ func validatePublicLyricsV2Detail(public PublicLyricsDetailDocument, bundle *pub
 		return err
 	}
 	for _, attribution := range public.Attributions {
-		licenseName, licenseURL := publicLyricsProviderLicense(attribution.Provider)
+		licenseName, licenseURL := model.LyricsSourceLicense(attribution.Provider, attribution.RevisionURL)
 		if attribution.Title == "" || attribution.RevisionID <= 0 || attribution.RevisionURL == "" ||
 			licenseName == "" || attribution.LicenseName != licenseName || attribution.LicenseURL != licenseURL {
 			return errors.New("public lyrics v2 attribution is not backed by a fixed provider license policy")

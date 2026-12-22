@@ -277,7 +277,7 @@ func TestValidateLyricsSourceFullRejectsRubyOrSegmentDrift(t *testing.T) {
 	}
 }
 
-func TestLyricsSourceProviderOriginsAcceptProjectSekaiFandomForVocaloidFandom(t *testing.T) {
+func TestLyricsSourceProviderOriginsAcceptTheSisterWikisForVocaloidFandom(t *testing.T) {
 	tests := []struct {
 		provider LyricsSourceProvider
 		origin   string
@@ -285,9 +285,12 @@ func TestLyricsSourceProviderOriginsAcceptProjectSekaiFandomForVocaloidFandom(t 
 	}{
 		{LyricsSourceProviderVocaloidFandom, "https://vocaloid.fandom.com", true},
 		{LyricsSourceProviderVocaloidFandom, "https://projectsekai.fandom.com", true},
+		{LyricsSourceProviderVocaloidFandom, "https://vocaloidlyrics.miraheze.org", true},
+		{LyricsSourceProviderVocaloidFandom, "https://evil.miraheze.org", false},
 		{LyricsSourceProviderVocaloidFandom, "https://www.sekaipedia.org", false},
 		{LyricsSourceProviderSekaipedia, "https://www.sekaipedia.org", true},
 		{LyricsSourceProviderSekaipedia, "https://projectsekai.fandom.com", false},
+		{LyricsSourceProviderSekaipedia, "https://vocaloidlyrics.miraheze.org", false},
 		{LyricsSourceProviderMoegirl, "https://moegirl.icu", true},
 		{LyricsSourceProviderMoegirlPublicExact, "https://zh.moegirl.org.cn", true},
 		{LyricsSourceProvider("unknown"), "https://vocaloid.fandom.com", false},
@@ -299,5 +302,27 @@ func TestLyricsSourceProviderOriginsAcceptProjectSekaiFandomForVocaloidFandom(t 
 	}
 	if origins := LyricsSourceProviderOrigins(LyricsSourceProviderVocaloidFandom); len(origins) == 0 || origins[0] != LyricsSourceOriginVocaloidFandom {
 		t.Fatalf("vocaloid_fandom primary origin = %v", origins)
+	}
+}
+
+func TestLyricsSourceLicenseFollowsTheOrigin(t *testing.T) {
+	for _, test := range []struct {
+		provider LyricsSourceProvider
+		url      string
+		want     string
+	}{
+		{LyricsSourceProviderVocaloidFandom, "https://vocaloid.fandom.com/wiki/Song?oldid=1", "CC BY-SA 3.0"},
+		{LyricsSourceProviderVocaloidFandom, "https://projectsekai.fandom.com/wiki/Song?oldid=1", "CC BY-SA 3.0"},
+		{LyricsSourceProviderVocaloidFandom, "https://vocaloidlyrics.miraheze.org/wiki/Song?oldid=1", "CC BY-SA 4.0"},
+		{LyricsSourceProviderVocaloidFandom, "https://vocaloidlyrics.miraheze.org.evil.example/wiki/Song?oldid=1", "CC BY-SA 3.0"},
+		{LyricsSourceProviderSekaipedia, "https://www.sekaipedia.org/wiki/Song?oldid=1", "CC BY-SA 4.0"},
+		{LyricsSourceProviderMoegirl, "https://moegirl.icu/wiki/Song?oldid=1", "CC BY-NC-SA 3.0"},
+		{LyricsSourceProviderMoegirlPublicExact, "https://zh.moegirl.org.cn/Song", "CC BY-NC-SA 3.0"},
+		{LyricsSourceProvider("unknown"), "https://vocaloid.fandom.com/wiki/Song?oldid=1", ""},
+	} {
+		name, licenseURL := LyricsSourceLicense(test.provider, test.url)
+		if name != test.want || (name == "") != (licenseURL == "") {
+			t.Errorf("LyricsSourceLicense(%q, %q) = %q, %q, want %q", test.provider, test.url, name, licenseURL, test.want)
+		}
 	}
 }

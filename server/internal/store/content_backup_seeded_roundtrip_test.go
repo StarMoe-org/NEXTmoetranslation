@@ -146,6 +146,16 @@ func TestSeededDatabaseContentBackupRoundTripsWithoutParentEvidence(t *testing.T
 }
 
 func TestRoutePublishedSongInSeededDatabaseContentBackupRoundTrips(t *testing.T) {
+	for name, sourceURL := range map[string]string{
+		"sekaipedia":           "https://www.sekaipedia.org/wiki/%E5%90%88%E6%88%90?oldid=7310",
+		"vocaloid lyrics wiki": "https://vocaloidlyrics.miraheze.org/wiki/%E5%90%88%E6%88%90?oldid=7310",
+	} {
+		t.Run(name, func(t *testing.T) { testRoutePublishedSongContentBackupRoundTrip(t, sourceURL) })
+	}
+}
+
+func testRoutePublishedSongContentBackupRoundTrip(t *testing.T, sourceURL string) {
+	t.Helper()
 	s, bundle := seededContentBackupStore(t)
 	var item embeddedlyricsseed.CatalogItem
 	for _, candidate := range bundle.Manifest.Items {
@@ -156,7 +166,7 @@ func TestRoutePublishedSongInSeededDatabaseContentBackupRoundTrips(t *testing.T)
 	}
 	request := lyricsDocumentTestRequest()
 	request.MusicID = item.MusicID
-	request.Source.URL = "https://www.sekaipedia.org/wiki/%E5%90%88%E6%88%90?oldid=7310"
+	request.Source.URL = sourceURL
 	request.Renditions[0].PerformerIDs = []int{1}
 	request.ExpectedRevision = lyricsDocumentRequiredRevisionForTest(t, s, request, 3)
 	result, err := s.PublishLyricsDocument(context.Background(), request, 3, "document-admin")

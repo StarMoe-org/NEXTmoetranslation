@@ -79,7 +79,7 @@ func TestMigrationV38OnlyCreatesTheTakeoverTable(t *testing.T) {
 	}
 	defer migrated.Close()
 	var version int
-	if err := migrated.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 39 {
+	if err := migrated.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 40 {
 		t.Fatalf("schema version=%d err=%v", version, err)
 	}
 	afterSchema := v37SchemaObjects(t, migrated.DB)
@@ -96,7 +96,7 @@ func TestMigrationV38OnlyCreatesTheTakeoverTable(t *testing.T) {
 			added = append(added, name)
 			continue
 		}
-		if before != definition {
+		if withV40ArtifactOrigins(name, before) != definition {
 			t.Fatalf("v38 changed %s:\nbefore %s\nafter  %s", name, before, definition)
 		}
 	}

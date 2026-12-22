@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 )
 
 const (
@@ -28,6 +29,7 @@ const (
 
 	LyricsSourceOriginVocaloidFandom     = "https://vocaloid.fandom.com"
 	LyricsSourceOriginProjectSekaiFandom = "https://projectsekai.fandom.com"
+	LyricsSourceOriginVocaloidLyricsWiki = "https://vocaloidlyrics.miraheze.org"
 	LyricsSourceOriginMoegirl            = "https://moegirl.icu"
 	LyricsSourceOriginMoegirlPublicExact = "https://zh.moegirl.org.cn"
 	LyricsSourceOriginSekaipedia         = "https://www.sekaipedia.org"
@@ -35,11 +37,13 @@ const (
 
 // LyricsSourceProviderOrigins lists the origins whose revision URLs a provider
 // accepts, primary origin first. The Project SEKAI Fandom wiki shares the
-// vocaloid_fandom provider and license with the VOCALOID Fandom wiki.
+// vocaloid_fandom provider and license with the VOCALOID Fandom wiki. The
+// Vocaloid Lyrics Wiki, which left Fandom for Miraheze, shares the provider
+// only: its pages are CC BY-SA 4.0, see LyricsSourceLicense.
 func LyricsSourceProviderOrigins(provider LyricsSourceProvider) []string {
 	switch provider {
 	case LyricsSourceProviderVocaloidFandom:
-		return []string{LyricsSourceOriginVocaloidFandom, LyricsSourceOriginProjectSekaiFandom}
+		return []string{LyricsSourceOriginVocaloidFandom, LyricsSourceOriginProjectSekaiFandom, LyricsSourceOriginVocaloidLyricsWiki}
 	case LyricsSourceProviderMoegirl:
 		return []string{LyricsSourceOriginMoegirl}
 	case LyricsSourceProviderMoegirlPublicExact:
@@ -60,6 +64,25 @@ func LyricsSourceProviderAcceptsOrigin(provider LyricsSourceProvider, origin str
 		}
 	}
 	return false
+}
+
+// LyricsSourceLicense returns the public license name and URL of a revision a
+// provider serves from revisionURL. The origin decides where one provider spans
+// wikis with different licenses; an unknown provider has no license claim.
+func LyricsSourceLicense(provider LyricsSourceProvider, revisionURL string) (string, string) {
+	switch provider {
+	case LyricsSourceProviderVocaloidFandom:
+		if strings.HasPrefix(revisionURL, LyricsSourceOriginVocaloidLyricsWiki+"/") {
+			return "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"
+		}
+		return "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/"
+	case LyricsSourceProviderMoegirl, LyricsSourceProviderMoegirlPublicExact:
+		return "CC BY-NC-SA 3.0", "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+	case LyricsSourceProviderSekaipedia:
+		return "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"
+	default:
+		return "", ""
+	}
 }
 
 // LyricsSourceIndexEvidenceRef points at immutable evidence used to select a
