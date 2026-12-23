@@ -33,6 +33,7 @@ var auditedExternal = []External{
 	{NumericID: 1007, SourceID: "外部歌唱者-07", Name: "KAFU", Color: "#8A8A91", Aliases: []string{"KAFU", "可不"}},
 	{NumericID: 1008, SourceID: "外部歌唱者-08", Name: "Gekiyaku", Aliases: []string{"Gekiyaku"}},
 	{NumericID: 1009, SourceID: "外部歌唱者-09", Name: "SEKAI", Color: "#4A89A8", Aliases: []string{"SEKAI", "星界"}},
+	{NumericID: 1010, SourceID: "外部歌唱者-10", Name: "Tohoku Kiritan", Color: "#A83529", Aliases: []string{"Tohoku Kiritan", "Kiritan", "東北きりたん"}},
 	{NumericID: 1011, SourceID: "外部歌唱者-11", Name: "Zundamon", Color: "#78AF54", Aliases: []string{"Zundamon", "ずんだもん"}},
 	{NumericID: 1012, SourceID: "外部歌唱者-12", Name: "Kaai Yuki", Aliases: []string{"Kaai Yuki", "Yuki"}},
 	{NumericID: 1013, SourceID: "外部歌唱者-13", Name: "Adachi Rei", Aliases: []string{"Adachi Rei", "Rei"}},

@@ -1,5 +1,11 @@
 # 更新日志
 
+## 歌词歌手：登记 Tohoku Kiritan（2026-12-24）
+
+- 星界ちゃんと可不ちゃんのおつかい合騒曲（328）有三位歌手，登记表里只有 KAFU（1007）和 SEKAI（1009），歌词文档写第三位会被拒收（`performer ID 1010 is not a known character or audited singer`）。
+- 现在登记 Tohoku Kiritan / 東北きりたん，编号 1010，对应来源解析早已使用的 `外部歌唱者-10`，颜色取自 Sekaipedia 该曲的标色。已经发布的歌，公开内容不变；部署不需要迁移。
+- 部署顺序：主站先上线认得这位歌手的版本，再发布标了她的歌。旧版主站也能打开标了她的歌：公开文件自带歌手的编号、名字和颜色，主站读取时不要求在登记表里。
+
 ## 歌词来源：接受 Vocaloid Lyrics Wiki（2026-12-23）
 
 - 幕を下ろそう、パレードへ（718）、デロスサントス（794）、Ribbon（717）等歌的完整歌词，已支持的站点都没有收录，只有搬到 Miraheze 的 Vocaloid Lyrics Wiki 有。`PUT /api/editor/v1/lyrics/document` 的 `source.url` 和 `gameSource.url` 现在接受 `vocaloidlyrics.miraheze.org`。
